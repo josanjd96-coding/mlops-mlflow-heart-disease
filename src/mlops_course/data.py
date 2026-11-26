@@ -62,4 +62,8 @@ def split_data(
 
 def x_y(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     """Separa features y target."""
-    return df[FEATURES], df[TARGET]
+
+    X = df[FEATURES]
+    y = df[TARGET]
+
+    return X, y

@@ -11,6 +11,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from mlops_course.data import CATEGORIAS, CATEGORICAS, NUMERICAS
@@ -42,4 +43,26 @@ def build_pipeline(tipo: str, parametros: dict[str, Any] | None = None) -> Pipel
     #     para CATEGORICAS.
     #   - Pipeline con los pasos "preprocesado" y "clasificador"
     #     (usa build_estimator(tipo, parametros)).
-    raise NotImplementedError("TODO S1: build_pipeline")
+
+    numericas = Pipeline([
+        ("imputar", SimpleImputer(strategy="median")),
+        ("escalar", StandardScaler()),
+    ])  
+
+    categoricas = Pipeline([
+        ("imputar", SimpleImputer(strategy="most_frequent")),
+        ("codificar", OneHotEncoder(
+            categories=[CATEGORIAS[c] for c in CATEGORICAS],
+            handle_unknown="ignore",
+        )),
+    ])
+
+    preprocesado = ColumnTransformer([
+        ("num", numericas, NUMERICAS),
+        ("cat", categoricas, CATEGORICAS),
+    ])
+
+    return Pipeline([
+            ("preprocesado", preprocesado),
+            ("clasificador", build_estimator(tipo, parametros)),
+        ])

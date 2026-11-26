@@ -36,7 +36,24 @@ def evaluate(model: Pipeline, X: pd.DataFrame, y: pd.Series, umbral: float) -> d
     """Métricas de clasificación con el umbral de decisión configurado."""
     # TODO S1: calcular la probabilidad de la clase 1 con predict_proba, aplicar el
     # umbral y devolver un dict con roc_auc, f1, precision, recall y accuracy.
-    raise NotImplementedError("TODO S1: evaluate")
+    
+    # 1. Probabilidad de tener enfermedad (clase 1) para cada paciente
+    y_prob = model.predict_proba(X)[:,1]
+
+    # 2. Si llega al umbral, predigo 1; si no, 0
+    y_pred = (y_prob >= umbral).astype(int)
+
+    # 3. Comparo con la realidad
+    dic_metricas = {
+        "roc_auc": roc_auc_score(y, y_prob),
+        "f1": f1_score(y, y_pred),
+        "precision": precision_score(y, y_pred),
+        "recall": recall_score(y, y_pred),
+        "accuracy": accuracy_score(y, y_pred),
+    }
+
+    print(dic_metricas)
+    return dic_metricas
 
 
 def save_artifacts(model: Pipeline, metadatos: dict[str, Any], cfg: dict) -> None:
@@ -77,7 +94,6 @@ def main() -> None:
 
     print('Comienza el train main()')
     # Generar los argumentos que reibirá nuestro script
-
     parser = argparse.ArgumentParser(description="Entrena el modelo de enfermedades")
     parser.add_argument("--entorno", default=None, help="dev | preprod (o APP_ENV)")
     parser.add_argument("--busqueda", action="store_true", help="GridSearchCV acotado")
@@ -85,21 +101,21 @@ def main() -> None:
 
     # Cargar la configuración (.yaml)
     cfg = load_config(args.entorno)
-    print(f'Entorno: {cfg['entorno']}')
-    print(f'Semilla: {cfg['semilla']}')
+    # print(f'Entorno: {cfg['entorno']}')
+    # print(f'Semilla: {cfg['semilla']}')
 
     df = load_data(resolve_path(cfg["datos"]["ruta"]))
-
-    print('df cargado:')
+    # print('df cargado:')
     # print(df)
 
     train, test = split_data(
         df, cfg["datos"]["test_size"], cfg["semilla"]
     )
-    
-    print(f'Ta tengo el train: {len(train)} fila y el test: {len(test)} fila' )
+    # print(f'Ta tengo el train: {len(train)} fila y el test: {len(test)} fila' )
 
     X_train, y_train = x_y(train)
+    # print(f'Var dependientes: {len(X_train)}')
+    # print(f'Var Independientes: {len(y_train)}')
     umbral = cfg["modelo"]["umbral"]
 
     if args.busqueda:
@@ -108,13 +124,15 @@ def main() -> None:
     else:
         model = build_pipeline(cfg["modelo"]["tipo"], cfg["modelo"]["parametros"])
         model.fit(X_train, y_train)
+        print(model)
         params = cfg["modelo"]["parametros"]
-        run_name = "baseline"
+        run_name = "baseline_disease_261125"
         cv_score = None
 
-    metricas = {f"val_{k}": v for k, v in evaluate(model, *x_y(val), umbral).items()}
     # El test se mira una vez, con el modelo ya elegido; no se usa para seleccionar.
-    metricas |= {f"test_{k}": v for k, v in evaluate(model, *x_y(test), umbral).items()}
+    metricas = {f"test_{k}": v for k, v in evaluate(model, *x_y(test), umbral).items()}
+    # print(f'Metricas lista: {metricas}')
+    
     if cv_score is not None:
         metricas["cv_mejor_score"] = cv_score
     for nombre, valor in metricas.items():
