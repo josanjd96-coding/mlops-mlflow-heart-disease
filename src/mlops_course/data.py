@@ -22,14 +22,19 @@ CATEGORIAS = {
 }
 
 
-def load_data(ruta: str | Path) -> pd.DataFrame:
+def load_data(ruta: str | Path, es_entrenamiento: bool = True) -> pd.DataFrame:
     """Lee el CSV y comprueba que contiene las columnas esperadas."""
 
     df = pd.read_csv(ruta)
 
+    if es_entrenamiento:
+        columnas_esperadas = FEATURES + [TARGET]
+    else:
+        columnas_esperadas = FEATURES
+
     columnas_faltantes = []
     
-    for columna in FEATURES + [TARGET]:
+    for columna in columnas_esperadas: 
         if columna not in df.columns:
             columnas_faltantes.append(columna)
     

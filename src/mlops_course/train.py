@@ -61,8 +61,22 @@ def save_artifacts(model: Pipeline, metadatos: dict[str, Any], cfg: dict) -> Non
     # TODO S1: crear la carpeta si no existe, guardar el modelo con joblib.dump en
     # cfg["artefactos"]["modelo"] y los metadatos con json.dump en
     # cfg["artefactos"]["metadatos"]. Usa resolve_path para las rutas.
-    raise NotImplementedError("TODO S1: save_artifacts")
 
+    # Serializ
+    ruta_modelo = resolve_path(cfg["artefactos"]["modelo"])
+    ruta_modelo.parent.mkdir(parents=True, exist_ok=True)
+
+    # Serializamos modelo
+    joblib.dump(model, filename=ruta_modelo)
+
+    # Guardamos nuestros metadatos
+    ruta_metadatos = resolve_path(cfg["artefactos"]["metadatos"])
+
+    with ruta_metadatos.open('w', encoding='utf-8') as f: 
+        json.dump(metadatos, f, indent=2, ensure_ascii=False)
+
+    # print(f'Modelo en {ruta_modelo} y metadatos en {ruta_metadatos} guardados en la carpeta artifcts')
+        
 
 def search(cfg: dict, train: pd.DataFrame) -> tuple[Pipeline, dict, float]:
     """Búsqueda acotada de hiperparámetros con validación cruzada SOLO sobre train."""
@@ -104,7 +118,7 @@ def main() -> None:
     # print(f'Entorno: {cfg['entorno']}')
     # print(f'Semilla: {cfg['semilla']}')
 
-    df = load_data(resolve_path(cfg["datos"]["ruta"]))
+    df = load_data(resolve_path(cfg["datos"]["ruta"]), es_entrenamiento=True)
     # print('df cargado:')
     # print(df)
 
@@ -152,6 +166,7 @@ def main() -> None:
         "entrenado_en": datetime.now().isoformat(timespec="seconds"),
         "metricas": metricas,
     }
+
     save_artifacts(model, metadatos, cfg)
 
     # TODO S2: recargar el artefacto con joblib.load y comprobar con np.allclose
