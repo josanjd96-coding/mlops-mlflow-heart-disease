@@ -17,12 +17,16 @@ import mlflow
 import mlflow.sklearn
 import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
 from sklearn.metrics import (
     accuracy_score,
     f1_score,
     precision_score,
     recall_score,
     roc_auc_score,
+    confusion_matrix,
+    ConfusionMatrixDisplay
 )
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.pipeline import Pipeline
@@ -32,7 +36,12 @@ from mlops_course.data import load_data, split_data, x_y
 from mlops_course.models import build_pipeline
 
 
-def evaluate(model: Pipeline, X: pd.DataFrame, y: pd.Series, umbral: float) -> dict:
+def evaluate(
+        model: Pipeline, 
+        X: pd.DataFrame, 
+        y: pd.Series, 
+        umbral: float
+    ) -> dict:
     """Métricas de clasificación con el umbral de decisión configurado."""
     # TODO S1: calcular la probabilidad de la clase 1 con predict_proba, aplicar el
     # umbral y devolver un dict con roc_auc, f1, precision, recall y accuracy.
@@ -120,6 +129,23 @@ def search(cfg: dict, train: pd.DataFrame) -> tuple[Pipeline, dict, float]:
     return grid_search.best_estimator_, grid_search.best_params_, grid_search.best_score_
 
 
+def generar_matriz_confusion(y_true, y_pred, labels=[0,1], porcentajes=False):
+    # Determinamos si la matriz de confusión se normaliza a porcentajes o no.
+    if porcentajes:
+        normalize = "true"
+    else:
+        normalize = None
+
+    cm = confusion_matrix(y_true, y_pred, labels=labels, normalize=normalize)
+    disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=["Sano", "Enfermo"])
+
+    fig = Figure()
+    ax = fig.subplots()
+    disp.plot(ax=ax, cmap=plt.cm.Blues)
+
+    return disp
+
+
 def log_to_mlflow(
     cfg: dict,
     model: Pipeline,
@@ -127,6 +153,7 @@ def log_to_mlflow(
     metricas: dict[str, float],
     X_ejemplo: pd.DataFrame,
     run_name: str,
+    matriz_confusion: ConfusionMatrixDisplay
 ) -> tuple[str, str]:
     """Registra parámetros, métricas y modelo. Devuelve (versión registrada, run_id)."""
     
@@ -134,7 +161,6 @@ def log_to_mlflow(
     mlflow.set_tracking_uri(tracking_uri(cfg))
 
     # Seteamos el experimiento (Proyecto, caso de uso....)
-
     # Sobre el que vamos a trabajar
     mlflow.set_experiment(cfg['mlflow']['experimento'])
 
@@ -150,6 +176,9 @@ def log_to_mlflow(
         # Guardamos nuestro fichero configuracion (cfg)
         mlflow.log_dict(cfg, 'config.yaml')
 
+        # Registrar gráfico (mattriz) en MLFlow
+        mlflow.log_figure(matriz_confusion.figure_, 'matriz_confusion.png')
+
         # Guardamos el modleo en MLflow
         model_info = mlflow.sklearn.log_model(
             model,
@@ -160,9 +189,11 @@ def log_to_mlflow(
         )
 
         # Guardamos una foto de los datos
-        mlflow.log_table(X_ejemplo, 'heart_disease.parquet')
-        # Ver em formato CSV
+        mlflow.log_table(X_ejemplo, 'datos/heart_disease.parquet')
 
+        # Guardamos una foto de los datos en CSV
+        texto_csv = X_ejemplo.to_csv(index=False)
+        mlflow.log_text(texto_csv, 'datos/ejemplo.csv')
 
         # Etiquetamos la ejecución
         mlflow.set_tags({
@@ -225,17 +256,25 @@ def main() -> None:
     # for nombre, valor in metricas.items():
     #     print(f"  {nombre}: {valor:.4f}")
 
-    # TODO S2: sustituir esta línea por la llamada a log_to_mlflow(...)
-    # version, run_id = datetime.now().strftime("local-%Y%m%d-%H%M%S"), None
-    version, run_id = log_to_mlflow(
-        cfg,
-        model,
-        params,
-        metricas,
-        X_train.head(5),
-        run_name,
-    )
+    # Obtenemos el conjunto de datos de test separados en X e y
+    X_test, y_test = x_y(test)
 
+    # Prededimos con el conjunto de datos de validacion
+    y_test_pred = (model.predict_proba(X_test)[:,1] >= umbral).astype(int)
+
+    # Obtenemos nuestra matiz de confusion del modelo ganador
+    matriz_confusion = generar_matriz_confusion(y_test, y_test_pred)
+    print(matriz_confusion)
+
+    version, run_id = log_to_mlflow(
+            cfg,
+            model,
+            params,
+            metricas,
+            X_train.head(5),
+            run_name,
+            matriz_confusion
+        )
 
     metadatos = {
         "model_version": version,
@@ -254,7 +293,7 @@ def main() -> None:
     # TODO S2: recargar el artefacto con joblib.load y comprobar con np.allclose
     # que predict_proba sobre validación coincide con el modelo en memoria.
 
-    experimento = mlflow.get_experiment_by_name(cfg['mlfow']['experimento'])
+    experimento = mlflow.get_experiment_by_name(cfg['mlflow']['experimento'])
     mlflow.get_run(run_id)
 
 
