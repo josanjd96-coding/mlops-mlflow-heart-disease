@@ -13,6 +13,9 @@
             // Ejecuta el módulo como `python -m ...`.
             "module": "mlops_course.train",
             // Intérprete del entorno virtual creado por uv.
+            "args": [
+                "--entorno", "preprod",
+            ],
             
             "python": "${workspaceFolder}/.venv/bin/python",
             // Raíz del proyecto para resolver configs/, data/ y otras rutas relativas.

@@ -19,8 +19,10 @@ modelo:
 
 busqueda:                           # sesión 2: espacio pequeño y acotado
   param_grid:
-    clasificador__C: [0.01, 0.1, 1.0, 10.0]
-    clasificador__class_weight: [null, balanced]
+    clasificador__max_depth: [3, 5, null]
+    clasificador__min_samples_leaf: [1, 5]
+    # clasificador__C: [0.01, 0.1, 1.0, 10.0]
+    # clasificador__class_weight: [null, balanced]
   cv: 5
   scoring: roc_auc
 

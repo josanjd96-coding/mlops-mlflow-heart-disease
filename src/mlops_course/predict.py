@@ -82,8 +82,11 @@ def batch_predict(cfg: dict, entrada: Path, salida: Path) -> pd.DataFrame:
     # comprobar columnas, unir las predicciones (predict_df) al DataFrame original,
     # añadir columnas "umbral" y "model_version", guardar en `salida` y devolverlo.
     
-    df = load_data(entrada, es_entrenamiento=False)
+    # Desecializamso el modelo y cargamos sus metadatos
     modelo, metadatos = load_model(cfg)
+
+    # Cargamos los datos
+    df = load_data(entrada, es_entrenamiento=False)
 
     # Hacemos la predicion con el modelo
     umbral = cfg['modelo']['umbral']

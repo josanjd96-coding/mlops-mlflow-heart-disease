@@ -84,7 +84,42 @@ def search(cfg: dict, train: pd.DataFrame) -> tuple[Pipeline, dict, float]:
     # cv=StratifiedKFold(..., shuffle=True, random_state=semilla) y scoring
     # tomados de cfg["busqueda"]. Ajustarlo SOLO con train y devolver
     # (best_estimator_, best_params_, best_score_).
-    raise NotImplementedError("TODO S2: search")
+
+    # Obteneemos las variables independientes y el target del conjunto de datos de entrenamiento
+    X_train, y_train = x_y(train)
+
+    # Cargamos la cfg de busqueda de hiperparámetros
+    busqueda = cfg['busqueda']
+
+    # Creamos el pipeline
+    modelo = build_pipeline(cfg['modelo']['tipo'], cfg['modelo']['parametros'])
+
+    # Cómo partir train en la validación cruzada (stratificar)
+    cv = StratifiedKFold(
+        n_splits = busqueda['cv'],
+        shuffle = True,
+        random_state = cfg['semilla']
+    )
+
+    # Creamos nuestro GridSearch
+    grid_search = GridSearchCV(
+        estimator = modelo,
+        param_grid = busqueda['param_grid'],
+        cv = cv,
+        scoring = busqueda['scoring']
+    )
+
+    grid_search.fit(X_train, y_train)
+
+    # Mostramos los resultados y los devolvemos
+    print(f'Mejor resultado de {busqueda['scoring']}: {grid_search.best_score_:.4f}')
+    print(f'Mejores hiperparametros: {grid_search.best_params_}')
+
+    grid_search.best_estimator_
+
+    return grid_search.best_estimator_, grid_search.best_params_, grid_search.best_score_
+
+
 
 
 def log_to_mlflow(
