@@ -139,9 +139,10 @@ def generar_matriz_confusion(y_true, y_pred, labels=[0,1], porcentajes=False):
     cm = confusion_matrix(y_true, y_pred, labels=labels, normalize=normalize)
     disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=["Sano", "Enfermo"])
 
-    fig = Figure()
-    ax = fig.subplots()
-    disp.plot(ax=ax, cmap=plt.cm.Blues)
+    # fig = Figure()
+    # ax = fig.subplots()
+    disp.plot(cmap=plt.cm.Blues)
+    plt.show()
 
     return disp
 
@@ -153,7 +154,8 @@ def log_to_mlflow(
     metricas: dict[str, float],
     X_ejemplo: pd.DataFrame,
     run_name: str,
-    matriz_confusion: ConfusionMatrixDisplay
+    matriz_confusion: ConfusionMatrixDisplay,
+    matriz_confusion_porcentajes: ConfusionMatrixDisplay
 ) -> tuple[str, str]:
     """Registra parámetros, métricas y modelo. Devuelve (versión registrada, run_id)."""
     
@@ -177,7 +179,16 @@ def log_to_mlflow(
         mlflow.log_dict(cfg, 'config.yaml')
 
         # Registrar gráfico (mattriz) en MLFlow
-        mlflow.log_figure(matriz_confusion.figure_, 'matriz_confusion.png')
+        # Absoluta
+        ruta_imagenes = resolve_path('artifacts/matriz_confusion.png')
+        # print(f'Guardamos la matriz')
+        matriz_confusion.figure_.savefig(ruta_imagenes)
+        mlflow.log_figure(matriz_confusion.figure_, 'graficos/matriz_confusion.png')
+
+        # Relativa (%)
+        ruta_imagenes = resolve_path('artifacts/matriz_confusion_%.png')
+        matriz_confusion_porcentajes.figure_.savefig(ruta_imagenes)
+        mlflow.log_figure(matriz_confusion_porcentajes.figure_, 'graficos/matriz_confusion_%.png')
 
         # Guardamos el modleo en MLflow
         model_info = mlflow.sklearn.log_model(
@@ -264,7 +275,8 @@ def main() -> None:
 
     # Obtenemos nuestra matiz de confusion del modelo ganador
     matriz_confusion = generar_matriz_confusion(y_test, y_test_pred)
-    print(matriz_confusion)
+    matriz_confusion_porcentajes = generar_matriz_confusion(y_test, y_test_pred, porcentajes=True)
+    # print(matriz_confusion)
 
     version, run_id = log_to_mlflow(
             cfg,
@@ -273,7 +285,8 @@ def main() -> None:
             metricas,
             X_train.head(5),
             run_name,
-            matriz_confusion
+            matriz_confusion,
+            matriz_confusion_porcentajes
         )
 
     metadatos = {
