@@ -124,7 +124,7 @@ def search(cfg: dict, train: pd.DataFrame) -> tuple[Pipeline, dict, float]:
     # print(f'Mejor resultado de {busqueda['scoring']}: {grid_search.best_score_:.4f}')
     # print(f'Mejores hiperparametros: {grid_search.best_params_}')
 
-    grid_search.best_estimator_
+    # grid_search.best_estimator_
 
     return grid_search.best_estimator_, grid_search.best_params_, grid_search.best_score_
 
@@ -142,7 +142,7 @@ def generar_matriz_confusion(y_true, y_pred, labels=[0,1], porcentajes=False):
     # fig = Figure()
     # ax = fig.subplots()
     disp.plot(cmap=plt.cm.Blues)
-    plt.show()
+    # plt.show()
 
     return disp
 
@@ -182,6 +182,7 @@ def log_to_mlflow(
         # Absoluta
         ruta_imagenes = resolve_path('artifacts/matriz_confusion.png')
         # print(f'Guardamos la matriz')
+        ruta_imagenes.parent.mkdir(parents=True, exist_ok=True)
         matriz_confusion.figure_.savefig(ruta_imagenes)
         mlflow.log_figure(matriz_confusion.figure_, 'graficos/matriz_confusion.png')
 
@@ -306,9 +307,8 @@ def main() -> None:
     # TODO S2: recargar el artefacto con joblib.load y comprobar con np.allclose
     # que predict_proba sobre validación coincide con el modelo en memoria.
 
-    experimento = mlflow.get_experiment_by_name(cfg['mlflow']['experimento'])
-    mlflow.get_run(run_id)
-
+    # experimento = mlflow.get_experiment_by_name(cfg['mlflow']['experimento'])
+    # mlflow.get_run(run_id)
 
     # joblib.load()
 

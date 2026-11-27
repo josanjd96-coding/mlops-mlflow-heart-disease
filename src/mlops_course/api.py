@@ -14,7 +14,7 @@ from fastapi import FastAPI, HTTPException
 
 from mlops_course.config import load_config
 from mlops_course.predict import load_model, predict_df
-from mlops_course.schemas import Cliente, Prediccion
+from mlops_course.schemas import Paciente, Prediccion
 
 estado: dict = {}
 

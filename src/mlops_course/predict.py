@@ -40,7 +40,7 @@ def load_model(cfg: dict) -> tuple[Any, dict]:
 
     # Leemos nuestros metadatos (JSON)
     ruta_metadatos = resolve_path(cfg["artefactos"]["metadatos"])
-    if not ruta_modelo.exists():
+    if not ruta_metadatos.exists():
         raise FileNotFoundError(f'No existe {ruta_metadatos}. Para ello tienes que entrenar antes un modelo y generar su metadatos')
     with ruta_metadatos.open('r', encoding='utf-8') as f:
         metadatos = json.load(f)
@@ -116,6 +116,7 @@ def main() -> None:
     
     df_resultado = batch_predict(cfg, resolve_path(args.input), resolve_path(args.output))
 
+    print(df_resultado)
 
 if __name__ == "__main__":
     main()
