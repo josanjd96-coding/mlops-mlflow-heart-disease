@@ -100,7 +100,7 @@ def batch_predict(cfg: dict, entrada: Path, salida: Path) -> pd.DataFrame:
     # Verificamos si salida existe
     salida.parent.mkdir(parents=True, exist_ok=True)
     df_resultado.to_csv(salida, index=False)
-    print(f'El resultado de las predicciones son {len(df_resultado)} usuarios con prediccion muere o vive')
+    # print(f'El resultado de las predicciones son {len(df_resultado)} usuarios con prediccion muere o vive')
     
     return df_resultado
 

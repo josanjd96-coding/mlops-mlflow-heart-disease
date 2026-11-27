@@ -52,7 +52,7 @@ def evaluate(model: Pipeline, X: pd.DataFrame, y: pd.Series, umbral: float) -> d
         "accuracy": accuracy_score(y, y_pred),
     }
 
-    print(dic_metricas)
+    # print(dic_metricas)
     return dic_metricas
 
 
@@ -112,14 +112,12 @@ def search(cfg: dict, train: pd.DataFrame) -> tuple[Pipeline, dict, float]:
     grid_search.fit(X_train, y_train)
 
     # Mostramos los resultados y los devolvemos
-    print(f'Mejor resultado de {busqueda['scoring']}: {grid_search.best_score_:.4f}')
-    print(f'Mejores hiperparametros: {grid_search.best_params_}')
+    # print(f'Mejor resultado de {busqueda['scoring']}: {grid_search.best_score_:.4f}')
+    # print(f'Mejores hiperparametros: {grid_search.best_params_}')
 
     grid_search.best_estimator_
 
     return grid_search.best_estimator_, grid_search.best_params_, grid_search.best_score_
-
-
 
 
 def log_to_mlflow(
@@ -131,17 +129,57 @@ def log_to_mlflow(
     run_name: str,
 ) -> tuple[str, str]:
     """Registra parámetros, métricas y modelo. Devuelve (versión registrada, run_id)."""
-    # TODO S2: set_tracking_uri(tracking_uri(cfg)), set_experiment, y dentro de
-    # mlflow.start_run(run_name=...): log_params, log_param("umbral", ...),
-    # log_metrics, log_dict(cfg, "config.yaml") y mlflow.sklearn.log_model(...,
-    # name="model", input_example=X_ejemplo, registered_model_name=...,
-    # serialization_format="cloudpickle"). Devolver (versión registrada, run_id).
-    raise NotImplementedError("TODO S2: log_to_mlflow")
+    
+    # Indicamos cual es la DDBB para MLFlow
+    mlflow.set_tracking_uri(tracking_uri(cfg))
+
+    # Seteamos el experimiento (Proyecto, caso de uso....)
+
+    # Sobre el que vamos a trabajar
+    mlflow.set_experiment(cfg['mlflow']['experimento'])
+
+    # Hacemos log del modelo que acabamos de entrenar
+    with mlflow.start_run(run_name=run_name) as run:
+        # Hiperparametros y otros calores de configuración
+        mlflow.log_params(params)
+        mlflow.log_param('umbral', cfg['modelo']['umbral'])
+
+        # Guardamos las metricas
+        mlflow.log_metrics(metricas)
+
+        # Guardamos nuestro fichero configuracion (cfg)
+        mlflow.log_dict(cfg, 'config.yaml')
+
+        # Guardamos el modleo en MLflow
+        model_info = mlflow.sklearn.log_model(
+            model,
+            name='model', 
+            input_example=X_ejemplo, 
+            registered_model_name=cfg["mlflow"]['modelo_registrado'],
+            serialization_format="cloudpickle"
+        )
+
+        # Guardamos una foto de los datos
+        mlflow.log_table(X_ejemplo, 'heart_disease.parquet')
+        # Ver em formato CSV
+
+
+        # Etiquetamos la ejecución
+        mlflow.set_tags({
+            'entorno' : cfg['entorno'],
+            'tipo' : cfg["modelo"]['tipo']
+        })
+
+        # Obtener el run_id
+        run_id = run.info.run_id
+        version = model_info.registered_model_version
+    
+    return version, run_id
 
 
 def main() -> None:
 
-    print('Comienza el train main()')
+    # print('Comienza el train main()')
     # Generar los argumentos que reibirá nuestro script
     parser = argparse.ArgumentParser(description="Entrena el modelo de enfermedades")
     parser.add_argument("--entorno", default=None, help="dev | preprod (o APP_ENV)")
@@ -169,13 +207,13 @@ def main() -> None:
 
     if args.busqueda:
         model, params, cv_score = search(cfg, train)
-        run_name = "busqueda-grid"
+        run_name = "busqueda-grid-disease"
     else:
         model = build_pipeline(cfg["modelo"]["tipo"], cfg["modelo"]["parametros"])
         model.fit(X_train, y_train)
-        print(model)
+        # print(model)
         params = cfg["modelo"]["parametros"]
-        run_name = "baseline_disease_261125"
+        run_name = "baseline_disease_271125"
         cv_score = None
 
     # El test se mira una vez, con el modelo ya elegido; no se usa para seleccionar.
@@ -184,11 +222,20 @@ def main() -> None:
     
     if cv_score is not None:
         metricas["cv_mejor_score"] = cv_score
-    for nombre, valor in metricas.items():
-        print(f"  {nombre}: {valor:.4f}")
+    # for nombre, valor in metricas.items():
+    #     print(f"  {nombre}: {valor:.4f}")
 
     # TODO S2: sustituir esta línea por la llamada a log_to_mlflow(...)
-    version, run_id = datetime.now().strftime("local-%Y%m%d-%H%M%S"), None
+    # version, run_id = datetime.now().strftime("local-%Y%m%d-%H%M%S"), None
+    version, run_id = log_to_mlflow(
+        cfg,
+        model,
+        params,
+        metricas,
+        X_train.head(5),
+        run_name,
+    )
+
 
     metadatos = {
         "model_version": version,
@@ -206,6 +253,13 @@ def main() -> None:
 
     # TODO S2: recargar el artefacto con joblib.load y comprobar con np.allclose
     # que predict_proba sobre validación coincide con el modelo en memoria.
+
+    experimento = mlflow.get_experiment_by_name(cfg['mlfow']['experimento'])
+    mlflow.get_run(run_id)
+
+
+    # joblib.load()
+
 
 
 if __name__ == "__main__":
