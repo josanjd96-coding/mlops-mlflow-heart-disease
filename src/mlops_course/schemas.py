@@ -49,4 +49,4 @@ class Prediccion(BaseModel):
     enfermedad: Literal[0, 1]
     probabilidad: float = Field(ge=0, le=1, allow_inf_nan=False)
     umbral: float = Field(ge=0, le=1, allow_inf_nan=False)
-    model_version: str = Field(min_length=1)
+    model_version: str
