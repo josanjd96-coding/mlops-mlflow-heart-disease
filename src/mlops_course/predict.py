@@ -67,8 +67,8 @@ def predict_df(model, df: pd.DataFrame, umbral: float) -> pd.DataFrame:
 
     # Construimos yn dataframe con ambas variables
     df_resultados = pd.DataFrame({
-        'probabilidades':y_proba,
-        'abandona':y_pred
+        'probabilidad':y_proba,
+        'enfermedad':y_pred
     }, index=df.index)
 
     # print(f'df_resultado: {df_resultados}')
