@@ -121,8 +121,8 @@ def search(cfg: dict, train: pd.DataFrame) -> tuple[Pipeline, dict, float]:
     grid_search.fit(X_train, y_train)
 
     # Mostramos los resultados y los devolvemos
-    # print(f'Mejor resultado de {busqueda['scoring']}: {grid_search.best_score_:.4f}')
-    # print(f'Mejores hiperparametros: {grid_search.best_params_}')
+    print(f'Mejor resultado de {busqueda['scoring']}: {grid_search.best_score_:.4f}')
+    print(f'Mejores hiperparametros: {grid_search.best_params_}')
 
     # grid_search.best_estimator_
 
