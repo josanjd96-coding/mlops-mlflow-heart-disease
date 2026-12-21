@@ -6,7 +6,7 @@ datos:
   ruta: data/heart_disease.csv
   target: target
   test_size: 0.2      # fracción reservada para test final (no se usa para elegir hiperparámetros)
-  val_size: 0.2       # fracción de lo restante para validación
+  # val_size: 0.2       # fracción de lo restante para validación
 
 modelo:
   tipo: random_forest        # regresion_logistica | random_forest (ver models.py)
